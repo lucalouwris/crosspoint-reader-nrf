@@ -2,8 +2,21 @@
 
 #include <Arduino.h>
 #include <InputManager.h>
+#include <BoardConfig.h>
 
 // Display SPI pins (custom pins for XteinkX4, not hardware SPI defaults)
+// For nRF52840 and other boards using BoardConfig, these are overridden by the profile
+#if FREEINK_MCU_NRF52
+// Use BoardConfig pins for nRF52840
+#define EPD_SCLK (BoardConfig::ACTIVE.display.sclk)
+#define EPD_MOSI (BoardConfig::ACTIVE.display.mosi)
+#define EPD_CS (BoardConfig::ACTIVE.display.cs)
+#define EPD_DC (BoardConfig::ACTIVE.display.dc)
+#define EPD_RST (BoardConfig::ACTIVE.display.rst)
+#define EPD_BUSY (BoardConfig::ACTIVE.display.busy)
+#define SPI_MISO (BoardConfig::ACTIVE.display.miso)
+#else
+// Default ESP32 pins
 #define EPD_SCLK 8   // SPI Clock
 #define EPD_MOSI 10  // SPI MOSI (Master Out Slave In)
 #define EPD_CS 21    // Chip Select
@@ -12,6 +25,7 @@
 #define EPD_BUSY 6   // Busy
 
 #define SPI_MISO 7  // SPI MISO, shared between SD card and display (Master In Slave Out)
+#endif
 
 #define BAT_GPIO0 0  // Battery voltage
 
@@ -47,7 +61,7 @@ class HalGPIO {
   bool usbStateChanged = false;
 
  public:
-  enum class DeviceType : uint8_t { X4, X3 };
+  enum class DeviceType : uint8_t { X4, X3, NrF52840 };
 
  private:
   DeviceType _deviceType = DeviceType::X4;
@@ -58,6 +72,7 @@ class HalGPIO {
   // Inline device type helpers for cleaner downstream checks
   inline bool deviceIsX3() const { return _deviceType == DeviceType::X3; }
   inline bool deviceIsX4() const { return _deviceType == DeviceType::X4; }
+  inline bool deviceIsNrF52840() const { return _deviceType == DeviceType::NrF52840; }
   bool isXteinkDevice() const;
 
   // Start button GPIO and setup SPI for screen and SD card

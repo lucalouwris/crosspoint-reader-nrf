@@ -5,7 +5,9 @@
 #include <SPI.h>
 #include <Wire.h>
 #include <XteinkDetect.h>
+#if FREEINK_MCU_C3 || FREEINK_MCU_S3 || FREEINK_MCU_ESP32
 #include <esp_sleep.h>
+#endif
 
 // Global HalGPIO instance
 HalGPIO gpio;
@@ -132,6 +134,13 @@ void HalGPIO::begin() {
     pinMode(BAT_GPIO0, INPUT);
     pinMode(UART0_RXD, INPUT);
   }
+#elif FREEINK_MCU_NRF52
+  // For nRF52840, select the XIAO_NRF52840_PLUS device
+  _deviceType = DeviceType::NrF52840;
+  BoardConfig::selectDevice(BoardConfig::Board::XiaoNrF52840Plus);
+  
+  // Initialize SPI with pins from BoardConfig
+  SPI.begin(EPD_SCLK, EPD_MISO, EPD_MOSI, EPD_CS);
 #else
   _deviceType = DeviceType::X4;
 #endif
@@ -251,6 +260,7 @@ bool HalGPIO::isUsbConnected() const {
   return digitalRead(BoardConfig::ACTIVE.usbDetect) == HIGH;
 }
 
+#if FREEINK_MCU_C3 || FREEINK_MCU_S3 || FREEINK_MCU_ESP32
 HalGPIO::WakeupReason HalGPIO::getWakeupReason() const {
   const auto wakeupCause = esp_sleep_get_wakeup_cause();
   const auto resetReason = esp_reset_reason();
@@ -272,3 +282,4 @@ HalGPIO::WakeupReason HalGPIO::getWakeupReason() const {
   }
   return WakeupReason::Other;
 }
+#endif
